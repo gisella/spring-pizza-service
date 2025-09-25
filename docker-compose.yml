@@ -1,0 +1,31 @@
+name: pizza-service
+services:
+  pizza-service:
+    build: .
+    container_name: pizza-service
+    ports:
+      - 8080:8080
+    env_file:
+      - .env_docker
+    depends_on:
+     - mongodb
+    networks:
+      - backend
+
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb
+    ports:
+      - 27017:27017
+    env_file:
+      - .env_docker
+    restart: unless-stopped
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongo mongodb:27017/ecommerce --quiet
+    networks:
+      - backend
+
+
+networks:
+  backend:
+    driver: bridge
