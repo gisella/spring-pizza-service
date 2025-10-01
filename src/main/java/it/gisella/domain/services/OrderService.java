@@ -4,18 +4,24 @@ import it.gisella.domain.exception.DeleteForbiddenException;
 import it.gisella.domain.exception.OrderNotFoundException;
 import it.gisella.domain.model.Order;
 import it.gisella.domain.repository.OrderStorageInterface;
+import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 public class OrderService {
-
     private final OrderStorageInterface orderRepository;
 
     //private final ApplicationEventPublisher applicationEventPublisher;
-    public OrderService(OrderStorageInterface orderRepository,
+    public OrderService(@Qualifier("mongoStandard")OrderStorageInterface orderRepository,
                         ApplicationEventPublisher applicationEventPublisher) {
         this.orderRepository = orderRepository;
         //this.applicationEventPublisher=applicationEventPublisher;
@@ -69,5 +75,9 @@ public class OrderService {
 
     }
 
+    public Page<Order> listOrder(String customerName, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        return orderRepository.getList(customerName, pageable);
+    }
 }
 

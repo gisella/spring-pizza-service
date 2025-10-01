@@ -15,14 +15,22 @@ import it.gisella.domain.services.OrderService;
 import it.gisella.http.dto.CreateOrderDto;
 import it.gisella.http.dto.OrderResponseDto;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.crossstore.ChangeSetPersister;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "Orders API")
 @RequestMapping("/api/v1")
+@Validated
 public class OrderController {
 
     private final OrderService orderService;
@@ -31,7 +39,7 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping("/order")
+    @PostMapping(value = "/order", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(code = HttpStatus.CREATED)
     @Operation(summary = "Crea un nuovo ordine", description = "Crea un ordine con i prodotti richiesti e i dati del cliente")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -109,6 +117,20 @@ public class OrderController {
             @PathVariable("orderId") String orderId) {
        orderService.deleteOrder(orderId);
         return ResponseEntity.noContent().build(); // 204
+    }
+
+    @GetMapping("/orders")
+    @ResponseStatus(code = HttpStatus.OK)
+    @Operation(summary = "Recupera lista oridni di un utentee", description = "")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Ordini trovati", content = @Content(schema = @Schema(implementation = OrderResponseDto.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    public Page<Order> getOrders(
+        @RequestParam @NotNull String customerName,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size) {
+        return orderService.listOrder(customerName,page,size);
     }
 
 }

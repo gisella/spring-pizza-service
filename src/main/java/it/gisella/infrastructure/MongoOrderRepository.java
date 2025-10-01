@@ -6,19 +6,18 @@ import it.gisella.domain.repository.OrderStorageInterface;
 import it.gisella.infrastructure.mongo.dto.MongoOrder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
-@Repository
-public class MongoOrderRepository implements OrderStorageInterface {
+@Repository("firstImpl")
+public class MongoOrderRepository implements OrderStorageInterface  {
 
     private static final String COLLECTION_NAME = "orders";
     private final MongoTemplate mongoTemplate;
@@ -34,7 +33,7 @@ public class MongoOrderRepository implements OrderStorageInterface {
             throw new IllegalArgumentException("order cannot be null");
         }
 
-        MongoOrder mongoOrder =mongoTemplate.save( MongoOrder.fromOrder(order), COLLECTION_NAME);
+        MongoOrder mongoOrder = mongoTemplate.save( MongoOrder.fromOrder(order), COLLECTION_NAME);
         return mongoOrder.toOrder();
     }
 
@@ -44,7 +43,8 @@ public class MongoOrderRepository implements OrderStorageInterface {
             throw new IllegalArgumentException("orderId cannot be null or blank");
         }
         Query query = new Query(Criteria.where("id").is(orderId));
-        mongoTemplate.remove(query, MongoOrder.class);    }
+        mongoTemplate.remove(query, MongoOrder.class);
+    }
 
     @Override
     public Order getOrder(String orderId) {
@@ -94,5 +94,20 @@ public class MongoOrderRepository implements OrderStorageInterface {
 
         Query query = new Query(criteria);
         return mongoTemplate.count(query, MongoOrder.class);
+    }
+
+    /**
+     * @param customerName
+     * @return
+     */
+    @Override
+    public Page<Order> getList(String customerName, Pageable pageable) {
+        Criteria criteria = Criteria.where("customer.name").is(customerName);
+        Query query = new Query(criteria).with(pageable);
+        List<MongoOrder> orders = mongoTemplate.find(query, MongoOrder.class);
+
+        long total = mongoTemplate.count(new Query(criteria), MongoOrder.class);
+
+        return new PageImpl<Order>(orders.stream().map(MongoOrder::toOrder).toList(), pageable, total);
     }
 }

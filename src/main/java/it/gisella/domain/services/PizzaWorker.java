@@ -3,6 +3,7 @@ package it.gisella.domain.services;
 import it.gisella.domain.model.OrderStatus;
 import it.gisella.domain.repository.OrderStorageInterface;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 @Slf4j
@@ -11,7 +12,7 @@ public class PizzaWorker {
 
     private final OrderStorageInterface orderRepository;
 
-    public PizzaWorker(OrderStorageInterface orderRepository) {
+    public PizzaWorker(@Qualifier("mongoStandard") OrderStorageInterface orderRepository) {
         this.orderRepository = orderRepository;
     }
 
@@ -27,7 +28,8 @@ public class PizzaWorker {
                     try { Thread.sleep(10000); } catch (InterruptedException ignored) {}
                     order.setStatus(OrderStatus.READY);
                     orderRepository.save(order);
-                },          ()-> log.info("[WORKER]: Pizzaiolo is idle"));
+                    log.info("[WORKER]: PIZZA READY {}", order.getId());
+                }, ()-> log.info("[WORKER]: Pizzaiolo is idle"));
     }
 }
 
